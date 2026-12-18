@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Points des Maisons</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F9EFD6">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<style>
+/* ===== Jetons de design : papier ivoire chaud, encre bleu nuit, couleurs vives = maisons ===== */
+:root{--bg:#F9EFD6;--card:#FFFCF4;--ink:#1E2A4A;--mut:#6B7494;--line:#E3D5B0;--ok:#1E7B34;--ko:#B3261E}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font:500 19px/1.35 system-ui,Roboto,sans-serif;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  -webkit-user-select:none;user-select:none}
+input{-webkit-user-select:text;user-select:text}
+h1,h2,.score,.hname{font-family:"Palatino Linotype",Palatino,"Noto Serif",Georgia,serif}
+h1{font-size:clamp(26px,4vw,38px);margin:0}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid #2F6DB5;outline-offset:2px}
+.top{display:flex;align-items:center;gap:12px;padding:16px 22px;flex-wrap:wrap}
+.sp{flex:1}
+.mut{color:var(--mut);margin:0}
+.btn{min-height:54px;padding:0 22px;border-radius:16px;background:#fff;box-shadow:inset 0 0 0 2px var(--line);font-weight:700}
+.btn.pri{background:var(--ink);color:#fff;box-shadow:none}
+.btn.dng{color:var(--ko)}
+.btn.pri.dng{background:var(--ko);color:#fff}
+.btn.wide{width:100%}
+.btn:active,.q:active{transform:scale(.96)}
+.ib{width:52px;height:52px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 2px var(--line);font-size:22px}
+.hint{margin:0 22px 8px;padding:12px 16px;border-radius:14px;border:2px dashed var(--line);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+/* ----- Accueil ----- */
+.groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:22px;padding:8px 22px 28px}
+.gcard{background:var(--card);border-radius:26px;padding:24px;border:2px solid var(--line);border-top:14px solid var(--c);
+  display:flex;flex-direction:column;gap:16px;cursor:pointer}
+.gh{display:flex;align-items:center;gap:10px}.gh h2{flex:1;margin:0;font-size:34px}
+.lead{font:700 26px "Palatino Linotype",Palatino,"Noto Serif",serif}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:flex;gap:8px;align-items:center;padding:8px 14px;border-radius:999px;background:var(--c);color:var(--on);font-weight:800}
+/* ----- Vue d'un groupe : grille 2x2 (1 colonne sur petit écran) ----- */
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:20px;padding:6px 22px 30px}
+@media(max-width:700px){.grid{grid-template-columns:1fr}}
+.house{background:var(--card);border:2px solid var(--line);border-radius:22px;overflow:hidden;position:relative;display:flex;flex-direction:column}
+/* Bannière en forme de fanion : l'élément signature de l'appli */
+.hhead{background:var(--c);color:var(--on);display:flex;align-items:center;gap:12px;padding:14px 18px 34px;
+  clip-path:polygon(0 0,100% 0,100% 72%,50% 100%,0 72%);cursor:pointer}
+.hico{font-size:38px}.hname{flex:1;font-size:clamp(24px,3vw,32px);font-weight:700}
+.score{font-size:clamp(70px,11vw,124px);font-weight:700;text-align:center;line-height:1;margin:-8px 0 12px;cursor:pointer;font-variant-numeric:tabular-nums}
+.score.bump{animation:bump .35s}
+@keyframes bump{40%{transform:scale(1.16)}}
+.fly{position:absolute;left:50%;top:34%;font:800 60px Palatino,serif;pointer-events:none;animation:fly 1s forwards}
+.fly.up{color:var(--ok)}.fly.dn{color:var(--ko)}
+@keyframes fly{from{opacity:1;transform:translate(-50%,0)}to{opacity:0;transform:translate(-50%,-90px)}}
+@media(prefers-reduced-motion:reduce){.score.bump,.fly{animation:none}}
+.quick{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding:0 14px}
+.q{min-height:60px;border-radius:14px;font-weight:800;font-size:24px}
+.q.pos{background:#DDF1E1;color:var(--ok)}.q.neg{background:#FADFDC;color:var(--ko)}
+.add{display:flex;gap:8px;padding:12px 14px}
+.add input,.txt{flex:1;min-width:0;height:56px;border-radius:14px;border:2px solid var(--line);padding:0 14px;font:inherit;background:#fff;color:var(--ink);width:100%}
+.add input.n{flex:0 0 80px;width:80px;text-align:center}
+.log{max-height:176px;overflow:auto;border-top:2px dashed var(--line)}
+.row{display:flex;align-items:center;gap:10px;padding:6px 14px;border-bottom:1px solid var(--line)}
+.who{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.who.man{color:var(--mut);font-style:italic}
+.row b{min-width:44px;text-align:right}.up{color:var(--ok)}.dn{color:var(--ko)}
+.ts{color:var(--mut);font-size:15px}
+.x{width:44px;height:44px;border-radius:12px;background:none;color:var(--mut);font-size:20px}
+.empty{margin:0;padding:14px;color:var(--mut);text-align:center}
+/* ----- Fenêtres, notification ----- */
+dialog{border:0;border-radius:24px;padding:24px;width:min(540px,92vw);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(30,42,74,.5)}
+dialog h2{margin:0 0 14px}
+.acts{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+.stack{display:flex;flex-direction:column;gap:12px}
+.sw{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.dot,.ico{width:52px;height:52px;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(0,0,0,.12)}
+.ico{background:#fff;font-size:28px;border-radius:14px}
+.dot.on,.ico.on{outline:4px solid var(--ink);outline-offset:2px}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;
+  padding:12px 20px;border-radius:999px;display:none;align-items:center;gap:14px;z-index:9;max-width:92vw}
+#toast button{background:none;color:#FFD66B;font-weight:800;padding:8px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<datalist id="eleves"></datalist>
+<dialog id="dlg"></dialog>
+<div id="toast"></div>
+<input type="file" id="file" accept=".json,application/json" hidden>
+<script>
+"use strict";
+/* ================= Données ================= */
+const KEY = 'maisons-v1';   // clé de stockage local (ne pas changer, sinon les données ne sont plus retrouvées)
+const COLORS = ['#C0392B','#E07B00','#F2B705','#2E8B57','#1F9E9A','#2F6DB5','#7B4FB8','#D6457F'];
+const ICONS = ['🦁','🦅','🐉','🐝','🦊','🐺','🐻','🦉','🐬','🦋','⭐','🔥','🌊','🌿','⚡','👑'];
+const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36);
+const mkHouse = (name, color, icon) => ({ id: uid(), name, color, icon, log: [] });
+// Le score d'une maison n'est jamais stocké : c'est la somme de son historique (toujours cohérent).
+const pts = h => h.log.reduce((a, e) => a + e.d, 0);
+const defaults = () => ({ v: 1, lastExport: 0, groups: ['Classe A', 'Classe B'].map(n => ({
+  id: uid(), name: n, houses: [
+    mkHouse('Les Lions', COLORS[0], '🦁'), mkHouse('Les Aigles', COLORS[5], '🦅'),
+    mkHouse('Les Dragons', COLORS[3], '🐉'), mkHouse('Les Abeilles', COLORS[2], '🐝')] })) });
+// Vérifie la structure d'une sauvegarde (2 groupes, 4 maisons chacun)
+const valid = d => d && Array.isArray(d.groups) && d.groups.length === 2 && d.groups.every(g =>
+  typeof g.name === 'string' && Array.isArray(g.houses) && g.houses.length === 4 &&
+  g.houses.every(h => typeof h.name === 'string' && Array.isArray(h.log) && h.log.every(e => Number.isFinite(e.d))));
+
+let S, cur = null, views = {};
+function load() {
+  let raw = null;
+  try {
+    raw = localStorage.getItem(KEY);
+    if (raw) { const d = JSON.parse(raw); if (valid(d)) return d; }
+  } catch (e) {}
+  // Données illisibles : on les garde de côté avant de repartir à neuf
+  try { if (raw) localStorage.setItem(KEY + '-corrompu', raw); } catch (e) {}
+  return defaults();
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(S)); }
+  catch (e) { toast('⚠️ Enregistrement impossible : exportez une sauvegarde !'); }
+}
+
+/* ================= Petits outils ================= */
+const $ = s => document.querySelector(s);
+// Création d'éléments DOM ; les textes passés en enfants sont toujours traités comme du texte (pas de HTML)
+function el(t, a = {}, ...k) {
+  const e = document.createElement(t);
+  for (const [n, v] of Object.entries(a)) {
+    if (n === 'class') e.className = v;
+    else if (n.startsWith('on')) e.addEventListener(n.slice(2), v);
+    else e.setAttribute(n, v);
+  }
+  e.append(...k); return e;
+}
+// Couleur de texte lisible (sombre ou claire) selon la couleur de fond
+const on = c => { const n = parseInt(c.slice(1), 16); return (.299 * (n >> 16) + .587 * (n >> 8 & 255) + .114 * (n & 255)) > 150 ? '#1E2A4A' : '#fff'; };
+const fmt = t => new Date(t).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+const sg = n => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n);
+
+let tt;
+function toast(msg, label, fn) {
+  const t = $('#toast'); t.replaceChildren(msg);
+  if (label) t.append(el('button', { onclick: () => { t.style.display = 'none'; fn(); } }, label));
+  t.style.display = 'flex'; clearTimeout(tt); tt = setTimeout(() => t.style.display = 'none', 5000);
+}
+const dlg = $('#dlg');
+function modal(title, body, btns) {
+  dlg.replaceChildren(el('h2', {}, title), body, el('div', { class: 'acts' }, ...btns.map(b =>
+    el('button', { class: 'btn ' + (b.c || ''), onclick: () => { dlg.close(); b.f && b.f(); } }, b.t))));
+  dlg.showModal();
+}
+// Confirmation obligatoire avant toute action destructrice
+const ask = (msg, ok, f) => modal('Êtes-vous sûr·e ?', el('p', { class: 'mut' }, msg), [{ t: 'Annuler' }, { t: ok, c: 'pri dng', f }]);
+function rename(obj, after) {
+  const i = el('input', { class: 'txt', value: obj.name, maxlength: 24 });
+  modal('Renommer', i, [{ t: 'Annuler' }, { t: 'Enregistrer', c: 'pri', f: () => { obj.name = i.value.trim() || obj.name; save(); after(); } }]);
+  setTimeout(() => i.select(), 60);
+}
+
+/* ================= Navigation (le geste « retour » d'Android fonctionne) ================= */
+const go = i => { history.pushState({ g: i }, ''); render(i); };
+const render = i => (i == null ? home() : group(i));
+addEventListener('popstate', e => render(e.state && e.state.g != null ? e.state.g : null));
+
+/* ================= Écran d'accueil ================= */
+function home() {
+  cur = null;
+  const used = S.groups.some(g => g.houses.some(h => h.log.length));
+  const old = Date.now() - S.lastExport > 30 * 864e5;
+  $('#app').replaceChildren(
+    el('header', { class: 'top' }, el('h1', {}, '🏆 Points des Maisons'), el('span', { class: 'sp' }),
+      el('button', { class: 'btn', onclick: dataMenu }, '💾 Sauvegarde')),
+    used && old ? el('div', { class: 'hint' }, el('span', {}, 'Pensez à exporter une sauvegarde (aucune depuis plus d’un mois).'),
+      el('button', { class: 'btn pri', onclick: exportData }, 'Exporter')) : '',
+    el('main', { class: 'groups' }, ...S.groups.map((g, i) => {
+      const sc = g.houses.map(pts), max = Math.max(...sc);
+      const lead = g.houses.filter(h => pts(h) === max), none = g.houses.every(h => !h.log.length);
+      const c = none ? '#C9BC9A' : lead[0].color;
+      return el('article', { class: 'gcard', style: '--c:' + c, onclick: () => go(i) },
+        el('div', { class: 'gh' }, el('h2', {}, g.name),
+          el('button', { class: 'ib', 'aria-label': 'Renommer', onclick: e => { e.stopPropagation(); rename(g, home); } }, '✎')),
+        el('div', { class: 'lead' }, none ? 'Aucun point pour l’instant' :
+          (lead.length > 1 ? 'Ex æquo : ' : 'En tête : ') + lead.map(h => h.icon + ' ' + h.name).join(' et ') + ' (' + max + ')'),
+        el('div', { class: 'chips' }, ...g.houses.map(h =>
+          el('span', { class: 'chip', style: `--c:${h.color};--on:${on(h.color)}` }, h.icon, ' ', String(pts(h))))),
+        el('p', { class: 'mut' }, 'Total : ' + sc.reduce((a, b) => a + b, 0) + ' points'),
+        el('button', { class: 'btn pri' }, 'Ouvrir le groupe'));
+    })));
+}
+
+/* ================= Vue d'un groupe ================= */
+function group(i) {
+  cur = i; views = {}; const g = S.groups[i];
+  $('#app').replaceChildren(
+    el('header', { class: 'top' },
+      el('button', { class: 'btn', onclick: () => history.state && history.state.g != null ? history.back() : render(null) }, '← Accueil'),
+      el('h1', {}, g.name), el('button', { class: 'ib', 'aria-label': 'Renommer', onclick: () => rename(g, () => group(i)) }, '✎'),
+      el('span', { class: 'sp' }),
+      el('button', { class: 'btn dng', onclick: () => ask(`Remettre à zéro les 4 maisons de « ${g.name} » ? Tout l’historique sera effacé.`, 'Remettre à zéro',
+        () => { g.houses.forEach(h => h.log = []); save(); group(i); }) }, '↺ Remise à zéro')),
+    el('main', { class: 'grid' }, ...g.houses.map(houseCard)));
+  g.houses.forEach(h => refresh(h)); fillNames();
+}
+// Noms d'élèves déjà saisis (suggestions dans le champ de saisie)
+function fillNames() {
+  const n = new Set(); S.groups[cur].houses.forEach(h => h.log.forEach(e => { if (!e.m && e.s !== '—') n.add(e.s); }));
+  $('#eleves').replaceChildren(...[...n].sort().map(v => el('option', { value: v })));
+}
+function houseCard(h) {
+  const sc = el('div', { class: 'score', onclick: () => editScore(h) });
+  const log = el('div', { class: 'log' });
+  const who = el('input', { list: 'eleves', placeholder: 'Nom de l’élève', autocomplete: 'off', maxlength: 30 });
+  const num = el('input', { class: 'n', type: 'number', inputmode: 'numeric', placeholder: '±' });
+  const give = n => { if (!n) return; apply(h, n, who.value.trim()); who.value = num.value = ''; };
+  num.addEventListener('keydown', e => e.key === 'Enter' && give(parseInt(num.value)));
+  const card = el('section', { class: 'house', style: `--c:${h.color};--on:${on(h.color)}` },
+    el('div', { class: 'hhead', onclick: () => editHouse(h) }, el('span', { class: 'hico' }, h.icon), el('span', { class: 'hname' }, h.name), el('span', {}, '✎')),
+    sc,
+    el('div', { class: 'quick' }, ...[-2, -1, 1, 2, 5].map(n => el('button', { class: 'q ' + (n > 0 ? 'pos' : 'neg'), onclick: () => give(n) }, sg(n)))),
+    el('div', { class: 'add' }, who, num, el('button', { class: 'btn pri', onclick: () => give(parseInt(num.value)) }, 'Ajouter')),
+    log);
+  views[h.id] = { sc, log, card }; return card;
+}
+// Met à jour une seule maison (sans toucher aux champs en cours de saisie) ; pop = animation du gain/perte
+function refresh(h, pop) {
+  const v = views[h.id]; v.sc.textContent = pts(h);
+  v.log.replaceChildren(...h.log.map(e => el('div', { class: 'row' },
+    el('span', { class: 'who' + (e.m ? ' man' : '') }, e.s), el('b', { class: e.d > 0 ? 'up' : 'dn' }, sg(e.d)),
+    el('span', { class: 'ts' }, fmt(e.t)),
+    el('button', { class: 'x', 'aria-label': 'Supprimer cette entrée', onclick: () => del(h, e) }, '✕'))));
+  if (!h.log.length) v.log.append(el('p', { class: 'empty' }, 'Aucun point : touchez +1, +2… pour commencer.'));
+  if (pop) {
+    v.sc.classList.remove('bump'); void v.sc.offsetWidth; v.sc.classList.add('bump');
+    const f = el('span', { class: 'fly ' + (pop > 0 ? 'up' : 'dn') }, sg(pop)); v.card.append(f); setTimeout(() => f.remove(), 1000);
+  }
+}
+function apply(h, d, s) { h.log.unshift({ id: uid(), s: s || '—', d, t: Date.now() }); save(); refresh(h, d); fillNames(); }
+function del(h, e) {
+  const snap = JSON.stringify(S);           // permet d'annuler la suppression
+  h.log = h.log.filter(x => x !== e); save(); refresh(h);
+  toast('Entrée supprimée', 'Annuler', () => { S = JSON.parse(snap); save(); group(cur); });
+}
+// Modification manuelle du score : enregistrée comme un « ajustement » discret, sans justification demandée
+function editScore(h) {
+  const n = el('input', { class: 'txt', type: 'number', inputmode: 'numeric', value: pts(h) });
+  modal('Score de ' + h.name, n, [{ t: 'Annuler' }, { t: 'Valider', c: 'pri', f: () => {
+    const v = parseInt(n.value); if (isNaN(v)) return; const d = v - pts(h);
+    if (d) { h.log.unshift({ id: uid(), s: 'Ajustement manuel', d, t: Date.now(), m: 1 }); save(); refresh(h, d); }
+  } }]);
+  setTimeout(() => n.select(), 60);
+}
+function editHouse(h) {
+  let c = h.color, ic = h.icon;
+  const name = el('input', { class: 'txt', value: h.name, maxlength: 24 });
+  const sw = el('div', { class: 'sw' }), ig = el('div', { class: 'sw' });
+  const paint = () => {
+    sw.replaceChildren(...COLORS.map(x => el('button', { class: 'dot' + (x === c ? ' on' : ''), style: 'background:' + x, 'aria-label': 'Couleur ' + x, onclick: () => { c = x; paint(); } })));
+    ig.replaceChildren(...ICONS.map(x => el('button', { class: 'ico' + (x === ic ? ' on' : ''), onclick: () => { ic = x; paint(); } }, x)));
+  };
+  paint();
+  modal('Personnaliser la maison', el('div', {}, name, sw, ig), [{ t: 'Annuler' }, { t: 'Enregistrer', c: 'pri', f: () => {
+    h.name = name.value.trim() || h.name; h.color = c; h.icon = ic; save(); group(cur);
+  } }]);
+}
+
+/* ================= Sauvegarde : export / import / effacement ================= */
+function dataMenu() {
+  const b = (t, c, f) => el('button', { class: 'btn wide ' + c, onclick: () => { dlg.close(); f(); } }, t);
+  modal('Sauvegarde des données', el('div', { class: 'stack' },
+    el('p', { class: 'mut' }, 'Les données restent sur cette tablette. Exportez un fichier de temps en temps : il permet de tout retrouver après un problème ou un changement de tablette.'),
+    b('⬇️ Exporter une sauvegarde', 'pri', exportData),
+    b('⬆️ Importer une sauvegarde', '', () => $('#file').click()),
+    b('🗑️ Tout effacer', 'dng', () => ask('Effacer TOUTES les données (les 2 groupes, les noms et les historiques) ?', 'Tout effacer',
+      () => { S = defaults(); save(); render(null); }))), [{ t: 'Fermer' }]);
+}
+function exportData() {
+  S.lastExport = Date.now(); save();
+  const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' })),
+    download: 'maisons-' + new Date().toLocaleDateString('sv-SE') + '.json' });
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast('Sauvegarde enregistrée dans « Téléchargements »');
+  if (cur == null) home();
+}
+$('#file').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text()); if (!valid(d)) throw 0;
+    ask(`Remplacer toutes les données actuelles par celles du fichier « ${f.name} » ?`, 'Importer',
+      () => { S = d; save(); render(null); toast('Sauvegarde importée ✔'); });
+  } catch (err) { toast('⚠️ Fichier invalide : rien n’a été modifié'); }
+});
+
+/* ================= Démarrage ================= */
+S = load();
+render(history.state && history.state.g != null ? history.state.g : null);
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist();   // demande à Android de ne pas purger les données
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));  // mode hors ligne
+</script>
+</body>
+</html>
